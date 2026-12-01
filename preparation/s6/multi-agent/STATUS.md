@@ -183,6 +183,8 @@
 
 **已处理 #1（2026-11-27）**：负责人选了 A。总控已用负责人的账号开好 [PR #3](https://github.com/langju123456/forgeflow/pull/3)（`report-orchestration` → `master`，开着、不是草稿，头部 `bff0614`）。这边没有再开 PR、没有合并、没有改写历史，也没有改 PR 说明；那两条旧提交说明和作者邮箱等负责人下一个决定，之前不动。本线到此收尾。
 
+**已处理（2026-12-01）**：负责人决定合并进 `master`（相当于上面的 B）。`report-orchestration`、`rerank-eval` 和 `feat/desk-service` 以合并提交进入 `master`，没有改写任何已推送的历史：改写会让运行记录（`run.json`、`report.json` 和本文件）里引用的提交号失效。那两条旧提交说明照原样留在历史里；工作台文档里同类的说法已改成中性写法。
+
 ## 收件箱
 
 - 2026-11-26：已接入收件箱（mac-bridge `inbox/line5.md`，克隆在 `~/.mac-bridge/work/report-orchestration`）。当时的内容是“目前没有新的决定，照原计划跑完 heldout、按预登记判定并写进 STATUS.md”，与原计划一致，没有新的条目要处理。

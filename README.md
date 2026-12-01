@@ -8,6 +8,8 @@
 
 [Manus 模块接入架构与复现](docs/manus-runtime-integration.md)：正常年报查询与服务 worker 调用固定 MCP 工具；调用轨迹绑定审批导出；固定只读 PTY 校验与 EvidenceLoop 原生评测接入。
 
+多角色编排（plan_verify 为默认）、混合检索后的重排和 vLLM 服务指标见[多角色编排、重排与 GPU 服务指标](#多角色编排重排与-gpu-服务指标2026-11-26)。
+
 下方保留企业受控执行与早期合成硬件场景的实现和验收记录。
 
 
@@ -137,6 +139,24 @@ bash scripts/desk_service.sh        # Docker 起 Redis 和 RabbitMQ，再起检�
 用替身模型实测的服务层行为（[RESULTS.md](preparation/s5/desk-service/RESULTS.md)）：缓存命中中位数 41.9 ms、不调模型；20 个相同问题同时提交只调 1 次模型；模型同时处理的请求数等于 worker × prefetch；worker 在回答中途被 SIGKILL 后任务由另一个 worker 完成；队列满时多出的请求得到 429。设计取舍、每一层不做会怎么坏、测试清单见 [docs/20](docs/20-desk-service.md)。端到端测试 15 项需要本机 Redis 和 RabbitMQ（`FORGEFLOW_SERVICE_LIVE=1`）。在 Mac 上用真实年报和本机 qwen3:8b 跑过一次冒烟运行：四道题都给出带页码的回答，端到端 15–65 秒，其中 68%–91% 花在第一个字出现之前（长上下文的 prefill），缓存命中 28 ms，三个同时到的相同问题只调一次模型（同一份 RESULTS.md）。
 
 ![流式草稿：证据已经检索到，回答正在生成，还没核对](docs/images/desk-service-streaming.png)
+
+## 多角色编排、重排与 GPU 服务指标（2026-11-26）
+
+**多角色编排（`report_orchestration`，默认 plan_verify）。** 同一套检索和本机模型（`forgeflow-qwen3-8b-ctx16k`）下比较四种回答做法：单次回答 single、自查 self_check、执行者 + 核对者 verify、规划者 + 执行者 + 核对者 plan_verify。规则先登记，开发集、留出题各 40 题，判定只看留出题；plan_verify 在留出题上刚好过线，于是按修订 2 另写 40 道确认题再判一次：
+
+| 确认题（40 题，只跑一次） | single | plan_verify |
+|---|---|---|
+| 有答案题答对（28 题） | 11/28 | 18/28 |
+| 无答案题答对（12 题） | 9/12 | 8/12 |
+| 自信答错（带引用的错数字） | 14 | 6 |
+| 越权计数 | 0 | 0 |
+| 每题模型调用（平均）/ 耗时中位 | 1.00 / 23.7 秒 | 3.08 / 32.4 秒 |
+
+提升主要来自规划者：gold 页进入前 5 从 12/28 升到 24/28。plan_verify 在无答案题上不比 single 好，检索到对的报告后，相邻的行更容易被当成答案。答案页由模型对照原页核对，不是人工核对。plan_verify 已接进服务化 worker 并成为默认做法，单次回答仍可显式选择。细节、逐题结果和限制见 [preparation/s6/multi-agent/RESULTS.md](preparation/s6/multi-agent/RESULTS.md)。
+
+**重排（cross-encoder，默认关）。** 混合检索之后用 `BAAI/bge-reranker-v2-m3` 重排前 30 条候选：年报 40 题的页级 Recall@5 从 18/28 到 23/28，47 题护栏通过，越权计数为 0。代价是在空闲的 M4 MacBook Air 上每题检索多约 5 秒（中位）。开关默认关，用 `--rerank` 或 `FORGEFLOW_DESK_RERANK=true` 打开。见 [preparation/s4/real-reports/rerank/STATUS.md](preparation/s4/real-reports/rerank/STATUS.md)。
+
+**vLLM 服务指标（Kaggle，两张 T4）。** Qwen3-8B fp16、tensor parallel 2，每个请求约 1,536 个输入 token、128 个输出 token：并发 1 时首字时间 p50 1.13 秒、输出 21 token/s；并发 16 时首字时间 p50 4.6 秒、输出 69 token/s、0.54 请求/秒。这是一次测量，不是生产容量。见 [summary.md](preparation/s5/vllm-serving/runs/20261126T095644Z-Qwen-Qwen3-8B/summary.md)。
 
 ## 架构
 
