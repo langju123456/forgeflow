@@ -332,3 +332,48 @@ def test_store_write_fails_closed_on_scope_or_hash_mismatch(ingested, store):
     with pytest.raises(DomainError) as error:
         ingest_into_store(Tampering(), ADMIN, SCOPE, ingested[EN])
     assert error.value.code == "SOURCE_HASH_MISMATCH"
+
+
+@pytest.mark.parametrize("heading,expected", [("", True), ("Separate business segment", False), ("(in millions)", False)])
+def test_orphan_header_and_page_furniture(tmp_path, heading, expected):
+    pytest.importorskip("pdfplumber")
+    canvas = pytest.importorskip("reportlab.pdfgen.canvas")
+    from forgeflow.pdf_ingest import ingest_pdf
+
+    path = tmp_path / "quarters.pdf"
+    doc = canvas.Canvas(str(path), pagesize=(500, 800))
+
+    def grid(bottom, values):
+        for i, value in enumerate(values):
+            x = 50 + i * 100
+            doc.rect(x, bottom, 100, 16)
+            doc.drawString(x + 4, bottom + 4, value)
+
+    def margins(page):
+        doc.setFont("Helvetica", 9)
+        doc.drawString(50, 749, "Annual financial report")
+        doc.drawString(235, 60, f"{page}/2")
+
+    margins(1)
+    doc.drawString(50, 121, "Quarterly results")
+    doc.drawString(50, 105, "(in thousands)")
+    grid(82, ["Metric", "First quarter", "Fourth quarter"])
+    doc.showPage()
+    margins(2)
+    if heading:
+        doc.drawString(50, 730, heading)
+    grid(696, ["Sales", "12", "37"])
+    grid(680, ["Cost", "6", "15"])
+    doc.save()
+
+    result = ingest_pdf(path, scope=SCOPE, roles=["finance"], classification=1)
+    joined = [t for t in result.tables if t["continued"]]
+    assert bool(joined) is expected
+    if expected:
+        assert joined[0]["title"] == "Quarterly results"
+        cell = _cell(joined[0], "Sales", "Fourth quarter")
+        assert (cell["raw"], cell["page"]) == ("37", 2)
+        content = result.row(joined[0]["id"])["content"]
+        assert "pp.1-2" in content and [p["page"] for p in parse_source_line(content)["pages"]] == [1, 2]
+    else:
+        assert any("First quarter" in r["content"] for r in result.rows)
