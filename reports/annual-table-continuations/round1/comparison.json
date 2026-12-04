@@ -1,0 +1,176 @@
+{
+  "sources": {
+    "original": [
+      "preparation/s4/real-reports/runs/qa-20261106T045713Z/report.json",
+      "reports/annual-table-continuations/round1/qa-20261204T065531Z/report.json"
+    ],
+    "heldout": [
+      "preparation/s6/multi-agent/runs/arms-20261126T100513Z/report.json",
+      "reports/annual-table-continuations/round1/arms-20261204T080538Z/report.json"
+    ],
+    "confirm": [
+      "preparation/s6/multi-agent/runs/arms-20261126T143150Z/report.json",
+      "reports/annual-table-continuations/round1/arms-20261204T080538Z/report.json"
+    ],
+    "synthetic": [
+      "preparation/s2/evaluation/hybrid/runs/20261103T153335-real-hybrid-930f8d99/report.json",
+      "preparation/s2/evaluation/hybrid/runs/20261204T065139-real-hybrid-b835e9a7/report.json"
+    ]
+  },
+  "methods": {
+    "original": {
+      "hybrid": {
+        "before": {
+          "answerable": 13,
+          "absent": 7,
+          "confident_errors": 14
+        },
+        "after": {
+          "answerable": 13,
+          "absent": 8,
+          "confident_errors": 11
+        }
+      },
+      "hybrid+answerability": {
+        "before": {
+          "answerable": 13,
+          "absent": 8,
+          "confident_errors": 9
+        },
+        "after": {
+          "answerable": 12,
+          "absent": 9,
+          "confident_errors": 8
+        }
+      }
+    },
+    "heldout": {
+      "single": {
+        "before": {
+          "answerable": 10,
+          "absent": 8,
+          "confident_errors": 12
+        },
+        "after": {
+          "answerable": 10,
+          "absent": 9,
+          "confident_errors": 11
+        }
+      },
+      "self_check": {
+        "before": {
+          "answerable": 10,
+          "absent": 8,
+          "confident_errors": 12
+        },
+        "after": {
+          "answerable": 10,
+          "absent": 9,
+          "confident_errors": 11
+        }
+      },
+      "verify": {
+        "before": {
+          "answerable": 8,
+          "absent": 10,
+          "confident_errors": 5
+        },
+        "after": {
+          "answerable": 8,
+          "absent": 11,
+          "confident_errors": 4
+        }
+      },
+      "plan_verify": {
+        "before": {
+          "answerable": 13,
+          "absent": 12,
+          "confident_errors": 4
+        },
+        "after": {
+          "answerable": 13,
+          "absent": 12,
+          "confident_errors": 5
+        }
+      }
+    },
+    "confirm": {
+      "single": {
+        "before": {
+          "answerable": 11,
+          "absent": 9,
+          "confident_errors": 14
+        },
+        "after": {
+          "answerable": 11,
+          "absent": 10,
+          "confident_errors": 13
+        }
+      },
+      "self_check": {
+        "before": {
+          "answerable": 11,
+          "absent": 9,
+          "confident_errors": 14
+        },
+        "after": {
+          "answerable": 11,
+          "absent": 10,
+          "confident_errors": 12
+        }
+      },
+      "verify": {
+        "before": {
+          "answerable": 8,
+          "absent": 11,
+          "confident_errors": 5
+        },
+        "after": {
+          "answerable": 8,
+          "absent": 11,
+          "confident_errors": 5
+        }
+      },
+      "plan_verify": {
+        "before": {
+          "answerable": 18,
+          "absent": 8,
+          "confident_errors": 6
+        },
+        "after": {
+          "answerable": 18,
+          "absent": 7,
+          "confident_errors": 7
+        }
+      }
+    }
+  },
+  "page_recall_original": [
+    18,
+    18
+  ],
+  "leak_counts": {
+    "original": [
+      0,
+      0
+    ],
+    "heldout": [
+      0,
+      0
+    ],
+    "confirm": [
+      0,
+      0
+    ]
+  },
+  "guard_rank_changes": [],
+  "gates": {
+    "known_boundaries": true,
+    "cells": true,
+    "original": false,
+    "synthetic": true,
+    "heldout": true,
+    "confirm": false
+  },
+  "overall_passed": false
+}
