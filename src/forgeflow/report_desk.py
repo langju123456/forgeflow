@@ -203,6 +203,8 @@ class ReportDesk:
         self._warm(vector, rows)
         self.mode = "hybrid"
         ranker: Any = HybridRanker(vector, k=60)
+        if ranker.han_bigrams:
+            self.mode = "hybrid-han-bigrams"
         if self.rerank:
             ranker = self._reranked(ranker)
         self.service = RankedKnowledgeService(self.store, ranker)

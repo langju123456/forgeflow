@@ -230,3 +230,18 @@ def test_without_a_reranker_results_match_the_sealed_hybrid_run_question_by_ques
             (hit["id"], hit["version"], hit["source_hash"], hit["status"]) for hit in sealed[q["id"]]["hits"]
         ]
         assert outcome(reader, data, identities, q) == expected, q["id"]
+
+
+
+def test_han_pairs_retrieve_a_metric_inside_a_longer_chinese_query(monkeypatch):
+    query = "试验记录的冷却时长是多少"
+    rows = [{"id": "duration", "version": "1", "source_hash": "a", "content": "冷却时长 | 47 分钟"},
+            {"id": "unrelated", "version": "1", "source_hash": "b", "content": "环境温度 | 20 度"}]
+    def no_vector_matches(query, rows):
+        return []
+
+    monkeypatch.delenv("FORGEFLOW_HYBRID_HAN_BIGRAMS", raising=False)
+    assert HybridRanker(no_vector_matches)(query, rows) == []
+    monkeypatch.setenv("FORGEFLOW_HYBRID_HAN_BIGRAMS", "1")
+    ranked = HybridRanker(no_vector_matches)(query, rows)
+    assert [r["id"] for _, r in ranked] == ["duration"]

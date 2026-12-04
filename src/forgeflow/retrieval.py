@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import ipaddress
 import math
-from collections import defaultdict
+import os
+import re
+from collections import Counter, defaultdict
 from collections.abc import Callable, Sequence
 from typing import Protocol
 from urllib.parse import urlparse
@@ -38,6 +40,24 @@ def _order(pairs: list[tuple[float, dict]]) -> list[tuple[float, dict]]:
 def lexical_ranker(query: str, rows: list[dict]) -> list[tuple[float, dict]]:
     """The S1 scorer unchanged: token overlap with exact phrase and exact ID boosts."""
     return _order([(score, row) for row in rows if (score := _score(query, row)) > 0])
+
+
+_HAN = r"[㐀-䶿一-鿿𠀀-𯨟]"
+_HAN_PAIRS = re.compile(f"(?=({_HAN}{_HAN}))")
+
+
+def han_lexical_ranker(query: str, rows: list[dict]) -> list[tuple[float, dict]]:
+    """Augment the existing lexical score with overlapping pairs of adjacent Han characters."""
+    pairs = set(_HAN_PAIRS.findall(query))
+    if not pairs:
+        return lexical_ranker(query, rows)
+    ranked = []
+    for row in rows:
+        counts = Counter(pair for pair in _HAN_PAIRS.findall(str(row["content"])) if pair in pairs)
+        score = _score(query, row) + sum(min(n, 3) for n in counts.values())
+        if score > 0:
+            ranked.append((score, row))
+    return _order(ranked)
 
 
 class Embedder(Protocol):
@@ -125,11 +145,13 @@ class HybridRanker:
     def __init__(self, vector: VectorRanker, k: int = 60):
         self.vector = vector
         self.k = k
+        self.han_bigrams = os.getenv("FORGEFLOW_HYBRID_HAN_BIGRAMS") == "1"
 
     def __call__(self, query: str, rows: list[dict]) -> list[tuple[float, dict]]:
         fused: dict[tuple[str, str, str], float] = defaultdict(float)
         by_key: dict[tuple[str, str, str], dict] = {}
-        for ranking in (lexical_ranker(query, rows), self.vector(query, rows)):
+        lexical = han_lexical_ranker if self.han_bigrams else lexical_ranker
+        for ranking in (lexical(query, rows), self.vector(query, rows)):
             for rank, (_, row) in enumerate(ranking, start=1):
                 key = (str(row["id"]), str(row.get("version", "1")), str(row["source_hash"]))
                 fused[key] += 1 / (self.k + rank)
