@@ -100,7 +100,8 @@ def _hit(pb: Any) -> ContextHit:
 
 def _citation(pb: Any) -> dict[str, Any]:
     return {"id": pb.id, "doc": pb.doc or None, "company": pb.company or None, "kind": pb.kind or None,
-            "page": pb.page or None, "bbox": list(pb.bbox) or None, "snippet": pb.snippet}
+            "page": pb.page or None, "bbox": list(pb.bbox) or None, "snippet": pb.snippet,
+            **({"page_end": pb.page_end} if pb.page_end else {})}
 
 
 def _evidence(reply: Any) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:

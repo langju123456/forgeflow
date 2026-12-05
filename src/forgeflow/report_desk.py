@@ -145,9 +145,12 @@ class ReportDesk:
         from .pdf_ingest import IngestResult, ingest_into_store, ingest_pdf
 
         self.reports = self.catalogue()
-        store = EVTBoundStore(f"sqlite:///{self.work_dir / 'reports.db'}")
+        # A removed continuation fragment in the old Store must not remain searchable.
+        index_dir = self.work_dir / "pdf-tables-v2"
+        index_dir.mkdir(exist_ok=True)
+        store = EVTBoundStore(f"sqlite:///{index_dir / 'reports.db'}")
         store.create_schema()
-        cache = self.work_dir / "ingest-cache"
+        cache = index_dir / "ingest-cache"
         cache.mkdir(exist_ok=True)
         rows: list[dict] = []
         for report in self.reports:
@@ -200,6 +203,8 @@ class ReportDesk:
         self._warm(vector, rows)
         self.mode = "hybrid"
         ranker: Any = HybridRanker(vector, k=60)
+        if ranker.han_bigrams:
+            self.mode = "hybrid-han-bigrams"
         if self.rerank:
             ranker = self._reranked(ranker)
         self.service = RankedKnowledgeService(self.store, ranker)
@@ -271,6 +276,7 @@ class ReportDesk:
         return {"id": hit.id, "doc": report["key"] if report else None,
                 "company": report["company"] if report else None,
                 "kind": row.get("kind"), "page": first.get("page"), "bbox": first.get("bbox"),
+                **({"page_end": pages[-1]["page"]} if len(pages) > 1 else {}),
                 "snippet": body[:600], "file_prefix": place.get("file_sha256_prefix"),
                 "source_hash": hit.source_hash, "row_version": hit.version}
 

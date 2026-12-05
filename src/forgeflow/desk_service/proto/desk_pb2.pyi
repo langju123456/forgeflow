@@ -23,7 +23,7 @@ class SearchRequest(_message.Message):
     def __init__(self, question: str | None = ..., gate: bool | None = ..., top_k: int | None = ..., search_query: str | None = ..., doc: str | None = ...) -> None: ...
 
 class Citation(_message.Message):
-    __slots__ = ("id", "doc", "company", "kind", "page", "bbox", "snippet")
+    __slots__ = ("id", "doc", "company", "kind", "page", "bbox", "snippet", "page_end")
     ID_FIELD_NUMBER: _ClassVar[int]
     DOC_FIELD_NUMBER: _ClassVar[int]
     COMPANY_FIELD_NUMBER: _ClassVar[int]
@@ -31,6 +31,7 @@ class Citation(_message.Message):
     PAGE_FIELD_NUMBER: _ClassVar[int]
     BBOX_FIELD_NUMBER: _ClassVar[int]
     SNIPPET_FIELD_NUMBER: _ClassVar[int]
+    PAGE_END_FIELD_NUMBER: _ClassVar[int]
     id: str
     doc: str
     company: str
@@ -38,7 +39,8 @@ class Citation(_message.Message):
     page: int
     bbox: _containers.RepeatedScalarFieldContainer[float]
     snippet: str
-    def __init__(self, id: str | None = ..., doc: str | None = ..., company: str | None = ..., kind: str | None = ..., page: int | None = ..., bbox: _Iterable[float] | None = ..., snippet: str | None = ...) -> None: ...
+    page_end: int
+    def __init__(self, id: str | None = ..., doc: str | None = ..., company: str | None = ..., kind: str | None = ..., page: int | None = ..., bbox: _Iterable[float] | None = ..., snippet: str | None = ..., page_end: int | None = ...) -> None: ...
 
 class Hit(_message.Message):
     __slots__ = ("id", "version", "content", "source_hash", "classification", "status", "citation")

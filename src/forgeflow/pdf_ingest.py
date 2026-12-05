@@ -31,6 +31,7 @@ import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -364,6 +365,7 @@ class _Page:
     furniture: list[str]
     content_chars: int
     image_coverage: float
+    edge_grids: list[Any] = field(default_factory=list)
 
 
 def _header_like(texts: list[str | None]) -> bool:
@@ -471,11 +473,12 @@ def _normalise_grid(texts: list[list[str | None]], grid: list[list[Any]]) -> tup
     return merged_texts, merged_grid
 
 
-def _ruled_tables(page: Any, number: int) -> list[_Table]:
+def _ruled_tables(page: Any, number: int) -> tuple[list[_Table], list[Any]]:
     settings = {"vertical_strategy": "lines", "horizontal_strategy": "lines", "snap_tolerance": 3,
                 "join_tolerance": 3, "intersection_tolerance": 3}
     tables = []
-    for found in page.find_tables(settings):
+    grids = page.find_tables(settings)
+    for found in grids:
         grid = [list(row.cells) for row in found.rows]
         texts = [[None if c is None else join_lines(c.split("\n")) for c in row] for row in found.extract()]
         if len(grid) < 2 or max(len(r) for r in grid) < 2:
@@ -540,7 +543,7 @@ def _ruled_tables(page: Any, number: int) -> list[_Table]:
             continue
         tables.append(_Table(number, "ruled", _round_bbox(found.bbox), [[h or "" for h in r] for r in header],
                              _column_keys(header, width), bounds, rows))
-    return tables
+    return tables, grids
 
 
 def _value_kind(text: str) -> str:
@@ -709,13 +712,14 @@ def _seg_box(segment: dict) -> list[float]:
     return [segment["x0"], segment["top"], segment["x1"], segment["bottom"]]
 
 
-def _attach_captions(page: _Page) -> None:
+def _attach_captions(page: _Page, tables: list[_Table], *, consume: bool = True) -> list[_Line]:
     """Unit lines and the title directly above each table, nearest first; the title ends the caption.
 
     A caption line is short (not a full-width body line), close to the table and does not end like a
     sentence. Consumed caption lines are not repeated as text chunks.
     """
-    for table in page.tables:
+    taken = []
+    for table in tables:
         above = sorted((line for line in page.lines if not line.used and line.bottom <= table.bbox[1] + 1),
                        key=lambda line: -line.bottom)
         reference_top = table.bbox[1]
@@ -727,7 +731,9 @@ def _attach_captions(page: _Page) -> None:
             unit = detect_unit(text)
             if unit is None and text.endswith(("。", ".", "；", ";", "，", ",")):
                 break  # the end of a paragraph, not a title
-            line.used = True
+            taken.append(line)
+            if consume:
+                line.used = True
             table.caption_lines.insert(0, text)
             reference_top = line.top
             if unit is not None:
@@ -744,6 +750,8 @@ def _attach_captions(page: _Page) -> None:
             if len(inline) == 1:
                 unit = next(iter(inline.values()))
                 table.unit = Unit(unit.label, unit.scale, unit.currency, f"column headers {unit.source}")
+
+    return taken
 
 
 def _page_status(page: Any, content_chars: list[dict]) -> tuple[str, str, float]:
@@ -777,14 +785,15 @@ def _analyse(page: Any) -> _Page:
     if status != "TEXT":
         return _Page(number, width, height, status, reason, [], [], furniture, len(content_chars), coverage)
     lines = _lines(content_words)
-    tables = _ruled_tables(page, number)
+    tables, grids = _ruled_tables(page, number)
     for line in lines:
         if any(_center_inside(line.bbox, t.bbox) for t in tables):
             line.used = True
     tables += _borderless_tables(lines, number)
     tables.sort(key=lambda t: (t.bbox[1], t.bbox[0]))
     result = _Page(number, width, height, status, reason, lines, tables, furniture, len(content_chars), coverage)
-    _attach_captions(result)
+    result.edge_grids = [g for g in grids if g.bbox[1] < height * 0.17 or g.bbox[3] > height * 0.80]
+    _attach_captions(result, tables)
     for table in tables:
         table.segments = [{"page": number, "bbox": table.bbox, "rows": [0, len(table.rows)]}]
     return result
@@ -817,6 +826,148 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text or ""))
 
 
+
+def _edge_lines(page: _Page, peer: _Page, table_box: list[float], *, above: bool) -> tuple[list[_Line], list[_Line]]:
+    """Separate page decoration from intervening content, including captions already marked used."""
+    content, furniture = [], []
+    for line in page.lines:
+        if not (line.bottom < table_box[1] if above else line.top > table_box[3]):
+            continue
+        in_top = line.bottom < page.height * 0.08
+        in_bottom = line.top > page.height * 0.86
+        number = re.fullmatch(r"(?:page\s*)?(\d+)(?:\s*/\s*\d+)?", line.text.strip(), re.I)
+        is_page = number and int(number[1]) == page.number
+        repeated = any(abs(line.top - other.top) < 3 and _norm(line.text) == _norm(other.text)
+                       for other in peer.lines) if in_top or in_bottom else False
+        if (in_top or in_bottom) and (is_page or repeated):
+            furniture.append(line)
+        else:
+            content.append(line)
+    return content, furniture
+
+
+def _boundary_rows(found: Any, bounds: list[tuple[float, float]], number: int) -> list[_Row] | None:
+    """Assign printed cells, including inset padding rectangles, to the preceding physical columns."""
+    rows = []
+    for source, values in zip(found.rows, found.extract(), strict=True):
+        cells = [{"raw": "", "bbox": None, "merged": False} for _ in bounds]
+        for box, value in zip(source.cells, values, strict=True):
+            if box is None or not value or not value.strip():
+                continue
+            x0, _, x1, _ = box
+            centre = (x0 + x1) / 2
+            matches = [i for i, (lo, hi) in enumerate(bounds)
+                       if lo <= centre <= hi and abs(lo - x0) <= 10 and abs(hi - x1) <= 10]
+            if len(matches) != 1 or cells[matches[0]]["raw"]:
+                return None  # spanning cells or ambiguous layout: keep the original page tables
+            cells[matches[0]] = {"raw": join_lines(value.splitlines()), "bbox": _round_bbox(box), "merged": False}
+        if not any(c["raw"] for c in cells):
+            continue
+        row_box = _round_bbox(_union(b for b in source.cells if b))
+        label = cells[0]["raw"]
+        section = bool(label) and not any(c["raw"] for c in cells[1:])
+        # A wrapped label has no separate cell underneath the numeric values. A section has its own grid.
+        if section and rows and sum(b is not None for b in source.cells) == 1 and not rows[-1].section:
+            rows[-1].label = join_lines([rows[-1].label, label])
+            rows[-1].bbox = _union([rows[-1].bbox, row_box])
+            if rows[-1].label_bbox is not None:
+                rows[-1].label_bbox = _union([rows[-1].label_bbox, cells[0]["bbox"]])
+        else:
+            rows.append(_Row(label, cells[1:], row_box, number, section, cells[0]["bbox"]))
+    return rows
+
+
+def _recover_ruled_boundaries(pages: list[_Page]) -> None:
+    """Prepare page-edge grids missed by the single-page finder, only after validating both sides."""
+    inherited: dict[int, _Table] = {}
+    for left, right in pairwise(pages):
+        if not left.edge_grids or not right.edge_grids or right.number != left.number + 1:
+            continue
+        a, b = left.edge_grids[-1], right.edge_grids[0]
+        abox, bbox = _round_bbox(a.bbox), _round_bbox(b.bbox)
+        if (abox[3] < left.height * 0.80 or bbox[1] > right.height * 0.17
+                or max(abs(abox[j] - bbox[j]) for j in (0, 2)) > 3):
+            continue
+        below, footer = _edge_lines(left, right, abox, above=False)
+        above, header = _edge_lines(right, left, bbox, above=True)
+        if below or any(not _CONTINUED.search(line.text) and not detect_unit(line.text) for line in above):
+            continue
+        first = next((t for t in left.tables if t.bbox == abox), None)
+        second = next((t for t in right.tables if t.bbox == bbox), None)
+        if any(t.bbox[3] > abox[1] and t is not first for t in left.tables) or any(
+            t.bbox[1] < bbox[3] and t is not second for t in right.tables
+        ):
+            continue
+        captions = []
+        schema = inherited.get(id(a)) or first
+        if schema is None:
+            # Single header band, or header plus a single body row rejected by the page parser.
+            values = a.extract()[0]
+            named = [(join_lines(v.splitlines()), box) for v, box in zip(values, a.rows[0].cells, strict=True)
+                     if v and v.strip() and box]
+            keys = [v for v, _ in named]
+            if len(keys) < 2 or any(_numeric(k) for k in keys) or len(set(keys)) != len(keys):
+                continue
+            bounds = [(box[0], box[2]) for _, box in named]
+            initial = _boundary_rows(a, bounds, left.number)
+            if not initial:
+                continue
+            if len(initial) == 1 and len(keys) < 3 and not any(_CONTINUED.search(line.text) for line in above):
+                continue  # a lone label/value pair is too weak to establish a missing table header
+            schema = _Table(left.number, "ruled", abox, [keys], keys, bounds, initial[1:])
+            captions = _attach_captions(left, [schema], consume=False)
+        if not schema.header_rows or not any(schema.column_keys[1:]):
+            continue
+        # Preserve already-aligned native tables, including multi-level repeated header bands.
+        if second and _columns_align(schema, second) and (not second.header_rows or second.header_rows == schema.header_rows):
+            tail = second
+        else:
+            projected = _boundary_rows(b, schema.column_bounds, right.number)
+            if not projected:
+                continue
+            head = projected[0]
+            printed = [head.label] + [c["raw"] for c in head.cells]
+            repeated = [_norm(v) for v in printed] == [_norm(v) for v in schema.header_rows[0]]
+            body = projected[1:] if repeated else projected
+            data = next((r for r in body if not r.section), None)
+            if not data or not any(_numeric(c["raw"]) for c in data.cells):
+                continue
+            # A different header (including one with years) must never inherit the old labels.
+            if second and second.header_rows and not repeated and not head.section:
+                continue
+            heads = [schema.header_rows[0]] if repeated else []
+            tail = _Table(right.number, "ruled", bbox, heads, _column_keys(heads, len(printed)),
+                          schema.column_bounds, body, unit=second.unit if second else None)
+        # Explicit declarations on either page govern even when its grid was not a native table.
+        declared = [u for line in above if (u := detect_unit(line.text))]
+        units = [u for u in (schema.unit, tail.unit, *declared) if u]
+        if len({(u.scale, u.currency, u.except_per_share) for u in units}) > 1:
+            continue
+        if declared:
+            if not schema.unit:
+                # An unscoped second-page unit cannot be applied backwards to earlier amounts.
+                continue
+            tail.unit = declared[0]
+        # Only now consume the grid as table evidence. Unmatched orphan bands stay as original text.
+        if first is None:
+            first = schema
+            left.tables.append(first)
+            first.segments = [{"page": left.number, "bbox": abox, "rows": [0, len(first.rows)]}]
+        if second is not None:
+            right.tables.remove(second)
+        if tail.title and any(line.text == tail.title for line in header):
+            tail.title = None
+        tail.segments = [{"page": right.number, "bbox": bbox, "rows": [0, len(tail.rows)]}]
+        right.tables.insert(0, tail)
+        for page, box in ((left, abox), (right, bbox)):
+            for line in page.lines:
+                if _center_inside(line.bbox, box):
+                    line.used = True
+        for line in captions + footer + header + above:
+            line.used = True
+        inherited[id(b)] = schema
+
+
 def _stitch(pages: list[_Page], warnings: list[str]) -> list[_Table]:
     """Join a table that ends a page with the table that starts the next page.
 
@@ -836,7 +987,8 @@ def _stitch(pages: list[_Page], warnings: list[str]) -> list[_Table]:
                 and _columns_align(open_table, candidate)):
             conflict = ""
             if (candidate.unit is not None and open_table.unit is not None
-                    and candidate.unit.scale != open_table.unit.scale):
+                    and (candidate.unit.scale, candidate.unit.currency, candidate.unit.except_per_share)
+                    != (open_table.unit.scale, open_table.unit.currency, open_table.unit.except_per_share)):
                 conflict = "continuation declares a different unit"
             repeated = candidate.header_rows
             if repeated and [[_norm(c) for c in r[1:]] for r in repeated] != [
@@ -905,10 +1057,11 @@ def _bbox_text(bbox: list[float]) -> str:
 
 def source_line(file: str, file_sha256: str, pages: list[dict]) -> str:
     places = "; ".join(f"p.{p['page']} {_bbox_text(p['bbox'])}" for p in pages)
-    return f"[source] {file} | {places} | sha256 {file_sha256[:16]}"
+    span = f"pp.{pages[0]['page']}-{pages[-1]['page']} | " if len(pages) > 1 else ""
+    return f"[source] {file} | {span}{places} | sha256 {file_sha256[:16]}"
 
 
-_SOURCE = re.compile(r"^\[source\] (?P<file>.+?) \| (?P<places>p\.\d+ \[[^\]]+\](?:; p\.\d+ \[[^\]]+\])*) "
+_SOURCE = re.compile(r"^\[source\] (?P<file>.+?) \| (?:pp\.\d+-\d+ \| )?(?P<places>p\.\d+ \[[^\]]+\](?:; p\.\d+ \[[^\]]+\])*) "
                      r"\| sha256 (?P<sha>[0-9a-f]{16})$")
 
 
@@ -1071,6 +1224,7 @@ def ingest_pdf(path: str | Path, *, scope: Scope, roles: Iterable[str], classifi
     try:
         with pdfplumber.open(io.BytesIO(data)) as pdf:  # parse exactly the bytes that were hashed
             pages = [_analyse(page) for page in pdf.pages]
+            _recover_ruled_boundaries(pages)
     except DomainError:
         raise
     except Exception as error:  # noqa: BLE001 - any parser failure is one closed error for the caller

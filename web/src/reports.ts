@@ -34,9 +34,14 @@ export type Citation = {
   company: string | null;
   kind: "text" | "table" | null;
   page: number | null;
+  page_end?: number;
   bbox: number[] | null;
   snippet: string;
 };
+
+export function citationPages(c: Citation) {
+  return c.page_end ? `pp.${c.page}–${c.page_end}` : `p.${c.page ?? "?"}`;
+}
 
 export type AskResult = {
   run_id?: string;

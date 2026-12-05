@@ -45,7 +45,7 @@ def default_principals() -> dict[str, Principal]:
 def _citation(c: dict[str, Any]) -> desk_pb2.Citation:
     return desk_pb2.Citation(id=c["id"], doc=c.get("doc") or "", company=c.get("company") or "",
                              kind=c.get("kind") or "", page=c.get("page") or 0, bbox=c.get("bbox") or [],
-                             snippet=c.get("snippet") or "")
+                             snippet=c.get("snippet") or "", page_end=c.get("page_end") or 0)
 
 
 class RetrievalServicer(desk_pb2_grpc.ReportRetrievalServicer):

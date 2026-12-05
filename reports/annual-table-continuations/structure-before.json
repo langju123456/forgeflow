@@ -1,0 +1,489 @@
+{
+ "moutai_2025_annual_zh": {
+  "sha256": "474905deeaf0f875fc0a1b097a626c0c7852c427faadc5d7fc7816cbf45ea288",
+  "pages": 143,
+  "rows": 1638,
+  "tables": 249,
+  "continued_tables": [],
+  "boundary_checks": [
+   {
+    "pages": [
+     42,
+     43
+    ],
+    "printed_value": "175,774,971.68",
+    "matches": [
+     {
+      "table": "moutai_2025_annual_zh#p43-t1",
+      "pages": [
+       43
+      ],
+      "title": null,
+      "header": [],
+      "unit": null,
+      "row": {
+       "index": 43,
+       "label": "合计",
+       "section": "",
+       "is_section": false,
+       "page": 43,
+       "bbox": [
+        84.45,
+        683.54,
+        525.6,
+        697.64
+       ],
+       "label_bbox": [
+        84.45,
+        683.54,
+        381.9,
+        697.64
+       ],
+       "cells": [
+        {
+         "col": 1,
+         "column": "",
+         "raw": "175,774,971.68",
+         "kind": "number",
+         "value": "175774971.68",
+         "unit": null,
+         "scale": "1",
+         "base_value": "175774971.68",
+         "currency": null,
+         "bbox": [
+          381.9,
+          683.54,
+          525.6,
+          697.64
+         ],
+         "page": 43
+        }
+       ]
+      },
+      "source_line": "[source] moutai_2025_annual_zh.pdf | p.43 [84.5,76.5,525.6,697.6] | sha256 474905deeaf0f875"
+     }
+    ],
+    "joined": false
+   }
+  ],
+  "warnings": []
+ },
+ "catl_2025_annual_zh": {
+  "sha256": "c15272977147dee7e6935a38ea0e4fd6855370aabb106f54cfe20f7cf6048ec9",
+  "pages": 232,
+  "rows": 1923,
+  "tables": 326,
+  "continued_tables": [],
+  "boundary_checks": [
+   {
+    "pages": [
+     11,
+     12
+    ],
+    "printed_value": "140,629,847",
+    "matches": [
+     {
+      "table": "catl_2025_annual_zh#p12-t1",
+      "pages": [
+       12
+      ],
+      "title": "宁德时代新能源科技股份有限公司 2025 年年度报告全文",
+      "header": [],
+      "unit": null,
+      "row": {
+       "index": 0,
+       "label": "营业收入",
+       "section": "",
+       "is_section": false,
+       "page": 12,
+       "bbox": [
+        62.3,
+        72.18,
+        538.44,
+        89.39
+       ],
+       "label_bbox": [
+        62.3,
+        72.18,
+        147.86,
+        89.39
+       ],
+       "cells": [
+        {
+         "col": 1,
+         "column": "",
+         "raw": "84,704,589",
+         "kind": "number",
+         "value": "84704589",
+         "unit": null,
+         "scale": "1",
+         "base_value": "84704589",
+         "currency": null,
+         "bbox": [
+          153.14,
+          72.18,
+          249.53,
+          89.39
+         ],
+         "page": 12
+        },
+        {
+         "col": 2,
+         "column": "",
+         "raw": "94,181,664",
+         "kind": "number",
+         "value": "94181664",
+         "unit": null,
+         "scale": "1",
+         "base_value": "94181664",
+         "currency": null,
+         "bbox": [
+          249.53,
+          72.18,
+          345.79,
+          89.39
+         ],
+         "page": 12
+        },
+        {
+         "col": 3,
+         "column": "",
+         "raw": "104,185,734",
+         "kind": "number",
+         "value": "104185734",
+         "unit": null,
+         "scale": "1",
+         "base_value": "104185734",
+         "currency": null,
+         "bbox": [
+          345.79,
+          72.18,
+          442.18,
+          89.39
+         ],
+         "page": 12
+        },
+        {
+         "col": 4,
+         "column": "",
+         "raw": "140,629,847",
+         "kind": "number",
+         "value": "140629847",
+         "unit": null,
+         "scale": "1",
+         "base_value": "140629847",
+         "currency": null,
+         "bbox": [
+          442.18,
+          72.18,
+          538.44,
+          89.39
+         ],
+         "page": 12
+        }
+       ]
+      },
+      "source_line": "[source] catl_2025_annual_zh.pdf | p.12 [56.8,72.2,538.4,186.1] | sha256 c15272977147dee7"
+     }
+    ],
+    "joined": false
+   },
+   {
+    "pages": [
+     26,
+     27
+    ],
+    "printed_value": "748",
+    "matches": [
+     {
+      "table": "catl_2025_annual_zh#p27-t1",
+      "pages": [
+       27
+      ],
+      "title": "宁德时代新能源科技股份有限公司 2025 年年度报告全文",
+      "header": [],
+      "unit": null,
+      "row": {
+       "index": 0,
+       "label": "生产量",
+       "section": "",
+       "is_section": false,
+       "page": 27,
+       "bbox": [
+        141.95,
+        72.17,
+        538.44,
+        89.42
+       ],
+       "label_bbox": [
+        141.95,
+        72.17,
+        211.96,
+        89.42
+       ],
+       "cells": [
+        {
+         "col": 1,
+         "column": "",
+         "raw": "GWh",
+         "kind": "text",
+         "value": null,
+         "unit": null,
+         "scale": null,
+         "base_value": null,
+         "currency": null,
+         "bbox": [
+          217.25,
+          72.17,
+          297.55,
+          89.42
+         ],
+         "page": 27
+        },
+        {
+         "col": 2,
+         "column": "",
+         "raw": "748",
+         "kind": "number",
+         "value": "748",
+         "unit": null,
+         "scale": "1",
+         "base_value": "748",
+         "currency": null,
+         "bbox": [
+          297.55,
+          72.17,
+          377.83,
+          89.42
+         ],
+         "page": 27
+        },
+        {
+         "col": 3,
+         "column": "",
+         "raw": "516",
+         "kind": "number",
+         "value": "516",
+         "unit": null,
+         "scale": "1",
+         "base_value": "516",
+         "currency": null,
+         "bbox": [
+          377.83,
+          72.17,
+          458.5,
+          89.42
+         ],
+         "page": 27
+        },
+        {
+         "col": 4,
+         "column": "",
+         "raw": "44.96%",
+         "kind": "percent",
+         "value": "44.96",
+         "unit": "%",
+         "scale": "0.01",
+         "base_value": "0.4496",
+         "currency": null,
+         "bbox": [
+          458.5,
+          72.17,
+          538.44,
+          89.42
+         ],
+         "page": 27
+        }
+       ]
+      },
+      "source_line": "[source] catl_2025_annual_zh.pdf | p.27 [56.8,72.2,538.4,106.6] | sha256 c15272977147dee7"
+     }
+    ],
+    "joined": false
+   },
+   {
+    "pages": [
+     221,
+     222
+    ],
+    "printed_value": "25,504",
+    "matches": [
+     {
+      "table": "catl_2025_annual_zh#p222-t1",
+      "pages": [
+       222
+      ],
+      "title": "宁德时代新能源科技股份有限公司 2025 年年度报告全文",
+      "header": [
+       [
+        "独立执行董事：",
+        "独立执行董事：",
+        "",
+        "",
+        "",
+        ""
+       ],
+       [
+        "林小雄",
+        "林小雄",
+        "",
+        "",
+        "",
+        ""
+       ],
+       [
+        "吴育辉",
+        "吴育辉",
+        "200",
+        "",
+        "",
+        "200"
+       ],
+       [
+        "赵蓓",
+        "赵蓓",
+        "200",
+        "",
+        "",
+        "200"
+       ]
+      ],
+      "unit": null,
+      "row": {
+       "index": 4,
+       "label": "",
+       "section": "监事：",
+       "is_section": false,
+       "page": 222,
+       "bbox": [
+        56.92,
+        212.56,
+        538.31,
+        229.55
+       ],
+       "label_bbox": [
+        56.92,
+        212.56,
+        62.42,
+        229.55
+       ],
+       "cells": [
+        {
+         "col": 1,
+         "column": "独立执行董事： / 林小雄 / 吴育辉 / 赵蓓",
+         "raw": "合计",
+         "kind": "text",
+         "value": null,
+         "unit": null,
+         "scale": null,
+         "base_value": null,
+         "currency": null,
+         "bbox": [
+          62.42,
+          212.56,
+          214.36,
+          229.55
+         ],
+         "page": 222
+        },
+        {
+         "col": 2,
+         "column": "200",
+         "raw": "21,915",
+         "kind": "number",
+         "value": "21915",
+         "unit": null,
+         "scale": "1",
+         "base_value": "21915",
+         "currency": null,
+         "bbox": [
+          219.64,
+          212.56,
+          310.51,
+          229.55
+         ],
+         "page": 222
+        },
+        {
+         "col": 3,
+         "column": "",
+         "raw": "593",
+         "kind": "number",
+         "value": "593",
+         "unit": null,
+         "scale": "1",
+         "base_value": "593",
+         "currency": null,
+         "bbox": [
+          310.51,
+          212.56,
+          388.71,
+          229.55
+         ],
+         "page": 222
+        },
+        {
+         "col": 4,
+         "column": "",
+         "raw": "2,995",
+         "kind": "number",
+         "value": "2995",
+         "unit": null,
+         "scale": "1",
+         "base_value": "2995",
+         "currency": null,
+         "bbox": [
+          388.71,
+          212.56,
+          463.42,
+          229.55
+         ],
+         "page": 222
+        },
+        {
+         "col": 5,
+         "column": "200",
+         "raw": "25,504",
+         "kind": "number",
+         "value": "25504",
+         "unit": null,
+         "scale": "1",
+         "base_value": "25504",
+         "currency": null,
+         "bbox": [
+          463.42,
+          212.56,
+          538.31,
+          229.55
+         ],
+         "page": 222
+        }
+       ]
+      },
+      "source_line": "[source] catl_2025_annual_zh.pdf | p.222 [56.9,72.2,538.3,229.6] | sha256 c15272977147dee7"
+     }
+    ],
+    "joined": false
+   }
+  ],
+  "warnings": []
+ },
+ "tencent_2025_annual_en": {
+  "sha256": "2a7547168077c3d9994af673125e77612e8656bc0f17ad189371d7e4088f4e98",
+  "pages": 282,
+  "rows": 2115,
+  "tables": 181,
+  "continued_tables": [],
+  "boundary_checks": [],
+  "warnings": []
+ },
+ "apple_fy2025_10k_en": {
+  "sha256": "3eb270b22acb7d8d8e9c32a43dc221dec3345f8e4bca02755fdbc1ee16c823de",
+  "pages": 80,
+  "rows": 749,
+  "tables": 70,
+  "continued_tables": [],
+  "boundary_checks": [],
+  "warnings": []
+ }
+}

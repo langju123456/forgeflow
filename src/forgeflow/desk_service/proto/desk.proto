@@ -40,6 +40,7 @@ message Citation {
   int32 page = 5;
   repeated double bbox = 6;
   string snippet = 7;
+  int32 page_end = 8;  // Inclusive end of a multi-page table. Zero for single-page hits.
 }
 
 // A hit the answer step may read and cite: the full row content plus its citation.

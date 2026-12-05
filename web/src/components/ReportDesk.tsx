@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ResearchDesk } from "./ResearchDesk";
-import { desk, ms, snippetLines, STAGES, stageIndex, STATE_TEXT, WITHDRAWN_TEXT } from "../reports";
+import { citationPages, desk, ms, snippetLines, STAGES, stageIndex, STATE_TEXT, WITHDRAWN_TEXT } from "../reports";
 import type { AskResult, Citation, DeskInfo, JobProgress } from "../reports";
 
 // Example questions are deliberately not from the evaluation set in preparation/s4/real-reports/questions.json.
@@ -18,7 +18,7 @@ function CitationCard({ c, active, onOpen }: { c: Citation; active: boolean; onO
     <button className={`evidence${active ? " on" : ""}`} onClick={() => onOpen(c)}>
       <span className="evidence-head">
         <strong>{c.company ?? c.doc}</strong>
-        <span className="mono dim">p.{c.page}</span>
+        <span className="mono dim">{citationPages(c)}</span>
         <span className={`chip chip-kind`}>{c.kind === "table" ? "表格" : "正文"}</span>
       </span>
       {snippetLines(c.snippet).map((line, i) => (
@@ -263,7 +263,7 @@ export function ReportDesk() {
                   <div className="cites">
                     {result.citations.map((c) => (
                       <button key={c.id} className="cite" onClick={() => setOpen(c)}>
-                        {c.company} · p.{c.page}
+                        {c.company} · {citationPages(c)}
                       </button>
                     ))}
                   </div>
