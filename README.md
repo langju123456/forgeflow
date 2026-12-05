@@ -34,7 +34,7 @@ ForgeFlow 是一个在本机运行的企业 Agent 运行时原型。演示场景
 
 | 方面 | 状态 | 依据 |
 |---|---|---|
-| 默认测试（不需要 Docker、PostgreSQL、模型） | 1014 项：1001 通过，13 项实机测试默认跳过 | `pytest -q` |
+| 默认测试（不需要 Docker、PostgreSQL、模型） | 2026-12-05 实测：1592 项，1563 通过，29 项跳过（缺外部服务、镜像或 torch） | `pytest -q` |
 | 与系统时钟无关 | 在 2026-10-09 的版本上，把系统时钟伪造为 2026-11-06、2027-06-01 各复跑一次，结果不变（到期提醒除外，见下文）；之后的改动没有重做这项验证 | [审阅与修复记录](docs/19-review-and-fix-record.md) |
 | 冻结证据可重放 | S2C 实验的 26 个用例用锚定提交自己的代码重放 | `tests/test_frozen_replay_at_anchor.py` |
 | 实机链路（Docker + PostgreSQL + MCP） | 2026-10-10 在 PostgreSQL 库副本上用当前代码重跑：真实 MCP 与 Docker 检查，本机 qwen3:8b 的 4 次分析放在同一个父 run 上，6 个动作经人工逐个批准后执行并补偿，提交前被杀后恢复，UNKNOWN 与超时被拒；失败和意外一并留档 | [`deliveries/2026-10-10/`](deliveries/2026-10-10/DELIVERY.md) |
@@ -208,7 +208,7 @@ python3.12 -m venv .venv
 .venv/bin/python -m pytest -q
 ```
 
-预期 `1001 passed, 13 skipped`。跳过的 13 项是实机测试：7 项需要 Docker 和 PostgreSQL（用 `FORGEFLOW_LIVE=1` 开启），6 项需要固定版本的 Semgrep 扫描镜像（设置 `FORGEFLOW_SCANNER_IMAGE`）。沙箱、扫描器和模型在默认测试里用测试驱动代替；`tests/test_mcp_bridge.py` 会启动真实的 MCP stdio 服务进程。
+2026-12-05 实测为 `1563 passed, 29 skipped`，环境另装了 `pyproject.toml` 里的可选依赖 `pdf`、`pdf-fixtures`、`service`，没有装 `rerank`；只按上面的步骤安装时，依赖这些包的测试不会运行，数字会不同。跳过的 29 项分四类：15 项需要 Redis 和 RabbitMQ，7 项需要 Docker 和 PostgreSQL（用 `FORGEFLOW_LIVE=1` 开启），6 项需要固定版本的 Semgrep 扫描镜像（设置 `FORGEFLOW_SCANNER_IMAGE`），1 项需要 torch（重排模型测试）。沙箱、扫描器和模型在默认测试里用测试驱动代替；`tests/test_mcp_bridge.py` 会启动真实的 MCP stdio 服务进程。
 
 ### 完整本地链路
 
