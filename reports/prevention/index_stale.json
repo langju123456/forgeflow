@@ -1,0 +1,93 @@
+{
+  "initial_index": {
+    "rebuilt": [
+      "cc_form10k_2025_en",
+      "cc_annual_report_2025_zh"
+    ],
+    "unchanged": [],
+    "chunks_written": 13,
+    "chunks_retired": 0,
+    "ms": 195.0
+  },
+  "v1_indexed_v1_current": {
+    "questions": 4,
+    "answered_with_current_number": 4,
+    "answered_with_other_version_number": 0,
+    "wrong_rate": 0.0,
+    "answers_flagged_stale": 0
+  },
+  "after_update_without_rebuild": {
+    "questions": 4,
+    "answered_with_current_number": 0,
+    "answered_with_other_version_number": 4,
+    "wrong_rate": 1.0,
+    "answers_flagged_stale": 4,
+    "stale_detected": [
+      "cc_annual_report_2025_zh",
+      "cc_form10k_2025_en"
+    ]
+  },
+  "rebuild": {
+    "rebuilt": [
+      "cc_form10k_2025_en",
+      "cc_annual_report_2025_zh"
+    ],
+    "unchanged": [],
+    "chunks_written": 13,
+    "chunks_retired": 0,
+    "ms": 115.6
+  },
+  "after_rebuild": {
+    "questions": 4,
+    "answered_with_current_number": 4,
+    "answered_with_other_version_number": 0,
+    "wrong_rate": 0.0,
+    "answers_flagged_stale": 0,
+    "stale_detected": []
+  },
+  "rebuild_again_nothing_changed": {
+    "rebuilt": [],
+    "unchanged": [
+      "cc_form10k_2025_en",
+      "cc_annual_report_2025_zh"
+    ],
+    "chunks_written": 0,
+    "chunks_retired": 0,
+    "ms": 5.6
+  },
+  "one_of_two_replaced_rebuild": {
+    "rebuilt": [
+      "cc_annual_report_2025_zh"
+    ],
+    "unchanged": [
+      "cc_form10k_2025_en"
+    ],
+    "chunks_written": 8,
+    "chunks_retired": 0,
+    "ms": 10.1
+  },
+  "chunk_removed_with_retire": {
+    "rebuilt": [
+      "cc_form10k_2025_en"
+    ],
+    "unchanged": [
+      "cc_annual_report_2025_zh"
+    ],
+    "chunks_written": 4,
+    "chunks_retired": 1,
+    "ms": 33.7,
+    "removed_passage_still_retrievable": false
+  },
+  "chunk_removed_without_retire": {
+    "rebuilt": [
+      "cc_form10k_2025_en"
+    ],
+    "unchanged": [
+      "cc_annual_report_2025_zh"
+    ],
+    "chunks_written": 4,
+    "chunks_retired": 1,
+    "ms": 33.2,
+    "removed_passage_still_retrievable": true
+  }
+}

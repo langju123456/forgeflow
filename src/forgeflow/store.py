@@ -1295,6 +1295,18 @@ class Store:
             )
             return self._run_view(s, scope, run, p)
 
+    def retire_document(self, p, scope, identifier):
+        """Take a document out of retrieval (its versions stay for audit); a later put_document brings it back."""
+        authorize(p, scope, {"admin"})
+        with self._tx() as s:
+            document = s.scalar(
+                select(Document).where(*filters(Document, scope), Document.id == identifier).with_for_update()
+            )
+            if document is None:
+                raise DomainError("NOT_FOUND", status=404)
+            document.deleted = True
+            return {"id": identifier, "deleted": True}
+
     def put_document(self, p, scope, identifier, version, content, roles, classification, valid_until=None):
         authorize(p, scope, {"admin"}, classification)
         if p.kind != "user" or not roles or not 0 <= classification <= 3:
@@ -1315,6 +1327,7 @@ class Store:
                 )
                 s.add(document)
                 s.flush()
+            document.deleted = False  # a chunk retired by an earlier index version may come back
             existing = s.scalar(
                 select(DocumentVersion).where(
                     *filters(DocumentVersion, scope),

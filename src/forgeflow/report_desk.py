@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from . import annual_cash, apple_sales, report_lookup, report_orchestration
+from . import annual_cash, apple_sales, report_index, report_lookup, report_orchestration
 from .contracts import DomainError, Principal, Scope
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -125,6 +125,8 @@ class ReportDesk:
         self.reranker = None
         self.mode = "lexical"
         self._row_index: dict[str, dict] = {}
+        self.manifest: report_index.Manifest | None = None
+        self._disk = report_index.DiskHashes()
 
     # ------------------------------------------------------------------ loading
     def catalogue(self) -> list[dict]:
@@ -136,14 +138,20 @@ class ReportDesk:
             if path.exists():
                 state = "ok" if _sha256(path) == source["sha256"] else "changed"
             out.append({**{k: source[k] for k in ("key", "company", "document", "language", "pages", "url", "sha256")},
+                        **({"period": source["period"]} if source.get("period") else {}),
                         "state": state, "path": str(path)})
         return out
 
-    def load(self) -> None:
-        """Ingest the verified PDFs (cached by file hash), then build the vector index if bge-m3 is available."""
+    def load(self) -> dict:
+        """Index the verified PDFs incrementally, then build the vector index if bge-m3 is available.
+
+        A report is parsed and written again only when its file hash differs from the one in the index manifest
+        (forgeflow.report_index); rows the new version no longer has are retired. Returns what was done.
+        """
         from .evt_store import EVTBoundStore
         from .pdf_ingest import IngestResult, ingest_into_store, ingest_pdf
 
+        started = time.perf_counter()
         self.reports = self.catalogue()
         # A removed continuation fragment in the old Store must not remain searchable.
         index_dir = self.work_dir / "pdf-tables-v2"
@@ -152,14 +160,18 @@ class ReportDesk:
         store.create_schema()
         cache = index_dir / "ingest-cache"
         cache.mkdir(exist_ok=True)
+        self.manifest = report_index.Manifest(index_dir / "manifest.json")
+        sync: dict[str, Any] = {"rebuilt": [], "unchanged": [], "chunks_written": 0, "chunks_retired": 0}
         rows: list[dict] = []
         for report in self.reports:
             if report["state"] != "ok":
                 continue
             self._set("ingesting", f"解析 {report['company']}")
             sha = _sha256(Path(report["path"]))
+            entry = self.manifest.get(report["key"])
             cached = cache / f"{sha}.json"
-            if cached.exists():
+            had_cache = cached.exists()
+            if had_cache:
                 data = json.loads(cached.read_text())
                 result = IngestResult(**{k: data[k] for k in ("file", "file_sha256", "pages", "tables", "rows",
                                                                "warnings")})
@@ -167,15 +179,34 @@ class ReportDesk:
                 result = ingest_pdf(report["path"], scope=SCOPE, roles=["finance"], classification=1,
                                     doc_key=report["key"])
                 cached.write_text(json.dumps(result.to_dict(), ensure_ascii=False))
-            ingest_into_store(store, LOADER, SCOPE, result)
+            if entry is None or entry["file_sha256"] != sha or not had_cache:
+                ingest_into_store(store, LOADER, SCOPE, result)
+                new_ids = {row["id"] for row in result.rows}
+                gone = [rid for rid in (entry["row_ids"] if entry else []) if rid not in new_ids]
+                for row_id in gone:
+                    store.retire_document(LOADER, SCOPE, row_id)
+                sync["rebuilt"].append(report["key"])
+                sync["chunks_written"] += len(result.rows)
+                sync["chunks_retired"] += len(gone)
+                self.manifest.record(report["key"], sha, sorted(new_ids), report.get("period"))
+            else:
+                sync["unchanged"].append(report["key"])
             report["rows"] = len(result.rows)
             report["tables"] = len(result.tables)
             rows.extend(result.rows)
+        self.manifest.save()
         self.store = store
         self._row_index = {row["id"]: row for row in rows}
         self.status["rows"] = len(rows)
         self._build_service(rows)
         self._set("ready", "")
+        sync["ms"] = round((time.perf_counter() - started) * 1000, 1)
+        return sync
+
+    def stale(self) -> dict[str, dict]:
+        """Reports whose file on disk is no longer the one the index was built from (empty when none moved)."""
+        files = {r["key"]: Path(r["path"]) for r in self.reports}
+        return report_index.stale(self.manifest, files, self._disk) if self.manifest else {}
 
     def _set(self, state: str, detail: str) -> None:
         with self._lock:
@@ -278,7 +309,17 @@ class ReportDesk:
                 "kind": row.get("kind"), "page": first.get("page"), "bbox": first.get("bbox"),
                 **({"page_end": pages[-1]["page"]} if len(pages) > 1 else {}),
                 "snippet": body[:600], "file_prefix": place.get("file_sha256_prefix"),
-                "source_hash": hit.source_hash, "row_version": hit.version}
+                "source_hash": hit.source_hash, "row_version": hit.version,
+                **self._provenance(report["key"] if report else None)}
+
+    def _provenance(self, key: str | None) -> dict:
+        """Which version of the report the index holds, and whether a newer file is already on disk."""
+        entry = self.manifest.get(key) if self.manifest and key else None
+        if entry is None:
+            return {}
+        newer = self.stale().get(key)
+        return {"doc_version": entry["doc_version"], **({"period": entry["period"]} if entry.get("period") else {}),
+                **({"stale": newer} if newer else {})}
 
     def evidence(self, question: str, *, gate: bool = False, top_k: int = 5,
                  principal: Principal = ANALYST, search_query: str | None = None, doc: str | None = None) -> dict:
@@ -414,6 +455,9 @@ class ReportDesk:
             "answerer": answer.get("tool_version") or answer.get("model") or ("none" if self.answerer is None else "local"),
             "timings": found["timings"],
         }
+        stale_keys = sorted({c["doc"] for c in result["citations"] + result["kept"] if c.get("stale")})
+        if stale_keys:  # the answer rests on a report that has a newer file on disk not indexed yet
+            result["stale_sources"] = stale_keys
         if tool_trace is not None:
             result.update(run_id=run_id, index_version=index_version, tool_trace=tool_trace)
         return result
