@@ -610,7 +610,7 @@ class Store:
                 )
             ]
 
-    def claim(self, p, scope, identifier, owner, ttl=30):
+    def claim(self, p, scope, identifier, owner, ttl=30, version=None):
         authorize(p, scope, {"worker"})
         if not 0 < ttl <= 300 or not owner:
             raise DomainError("INVALID_LEASE", status=422)
@@ -669,6 +669,7 @@ class Store:
                     "attempt": step.attempt,
                     "owner": owner,
                     "sandbox_handle": step.sandbox_handle,
+                    **({"code_version": version} if version else {}),
                 },
                 step,
             )
@@ -1271,7 +1272,7 @@ class Store:
                 "state": run.state,
             }
 
-    def release_dispatch(self, p, scope, identifier, token, epoch):
+    def release_dispatch(self, p, scope, identifier, token, epoch, reason=None, version=None):
         """Release an acknowledged local dispatch checkpoint between CLI invocations."""
         authorize(p, scope, {"worker"})
         with self._tx() as s:
@@ -1287,7 +1288,11 @@ class Store:
                 raise DomainError("UNACKNOWLEDGED_DISPATCH")
             step.lease_token, step.lease_owner, step.lease_expires_at = None, None, None
             step.state, run.state, run.revision = "SUCCEEDED", "WAITING_APPROVAL", run.revision + 1
-            self._event(s, p, scope, run, "DISPATCH_RELEASED", {"epoch": epoch, "state": run.state}, step)
+            self._event(s, p, scope, run, "DISPATCH_RELEASED",
+                {"epoch": epoch, "state": run.state, **({"reason": reason} if reason else {}),
+                 **({"code_version": version} if version else {})},
+                step,
+            )
             return self._run_view(s, scope, run, p)
 
     def put_document(self, p, scope, identifier, version, content, roles, classification, valid_until=None):

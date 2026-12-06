@@ -1,0 +1,140 @@
+{
+  "with_guard": {
+    "graceful": true,
+    "v1_exit": 0,
+    "v1_stdout": "{\"outcome\": \"RELEASED\", \"reason\": \"SIGTERM_GRACE_EXPIRED\", \"version\": \"v1\"}",
+    "v2_stdout": "{\"outcome\": \"DISPATCHED\", \"replayed\": false, \"version\": \"v2\"}",
+    "final_state": "WAITING_APPROVAL",
+    "side_effects": 1,
+    "takeover_s_after_sigterm": 1.64,
+    "events": [
+      [
+        "STEP_CLAIMED",
+        null,
+        null
+      ],
+      [
+        "STEP_CLAIMED",
+        "v1",
+        null
+      ],
+      [
+        "DISPATCH_RELEASED",
+        "v1",
+        "SIGTERM_GRACE_EXPIRED"
+      ],
+      [
+        "STEP_CLAIMED",
+        "v2",
+        null
+      ],
+      [
+        "ACTION_SUCCEEDED",
+        null,
+        null
+      ],
+      [
+        "DISPATCH_RELEASED",
+        "v2",
+        "NEXT_ACTION"
+      ]
+    ],
+    "config": {
+      "lease_ttl_s": 3,
+      "task_s": 6.0,
+      "grace_s": 1.0
+    }
+  },
+  "without_guard": {
+    "graceful": false,
+    "v1_exit": -15,
+    "v1_stdout": "",
+    "v2_stdout": "{\"outcome\": \"DISPATCHED\", \"replayed\": false, \"version\": \"v2\"}",
+    "final_state": "WAITING_APPROVAL",
+    "side_effects": 1,
+    "takeover_s_after_sigterm": 2.31,
+    "events": [
+      [
+        "STEP_CLAIMED",
+        null,
+        null
+      ],
+      [
+        "STEP_CLAIMED",
+        "v1",
+        null
+      ],
+      [
+        "LEASE_REVOKED",
+        null,
+        null
+      ],
+      [
+        "STEP_CLAIMED",
+        "v2",
+        null
+      ],
+      [
+        "ACTION_SUCCEEDED",
+        null,
+        null
+      ],
+      [
+        "DISPATCH_RELEASED",
+        "v2",
+        "NEXT_ACTION"
+      ]
+    ],
+    "config": {
+      "lease_ttl_s": 3,
+      "task_s": 6.0,
+      "grace_s": 1.0
+    }
+  },
+  "with_guard_task_finishes_in_grace": {
+    "graceful": true,
+    "v1_exit": 0,
+    "v1_stdout": "{\"outcome\": \"DISPATCHED\", \"replayed\": false, \"version\": \"v1\"}",
+    "v2_stdout": "{\"outcome\": \"DISPATCHED\", \"replayed\": true, \"version\": \"v2\"}",
+    "final_state": "WAITING_APPROVAL",
+    "side_effects": 1,
+    "takeover_s_after_sigterm": 1.36,
+    "events": [
+      [
+        "STEP_CLAIMED",
+        null,
+        null
+      ],
+      [
+        "STEP_CLAIMED",
+        "v1",
+        null
+      ],
+      [
+        "ACTION_SUCCEEDED",
+        null,
+        null
+      ],
+      [
+        "DISPATCH_RELEASED",
+        "v1",
+        "NEXT_ACTION"
+      ],
+      [
+        "STEP_CLAIMED",
+        "v2",
+        null
+      ],
+      [
+        "DISPATCH_RELEASED",
+        "v2",
+        "NEXT_ACTION"
+      ]
+    ],
+    "config": {
+      "lease_ttl_s": 3,
+      "task_s": 2.5,
+      "grace_s": 1.0
+    }
+  }
+}
